@@ -7,9 +7,7 @@ import pandas as pd
 from rank_bm25 import BM25Okapi
 
 
-# ==========================================
-# 1. Load movie dataset
-# ==========================================
+# Get movie dataset
 
 DATA_PATH = (
     Path(__file__).resolve().parents[2]
@@ -27,10 +25,6 @@ movies = movies.fillna({
 })
 
 
-# ==========================================
-# 2. Extract names from JSON columns
-# ==========================================
-
 def extract_names(value):
     try:
         items = json.loads(value)
@@ -43,10 +37,6 @@ movies["genres_text"] = movies["genres"].apply(extract_names)
 movies["keywords_text"] = movies["keywords"].apply(extract_names)
 
 
-# ==========================================
-# 3. Combine movie metadata into searchable documents
-# ==========================================
-
 movies["search_text"] = (
     movies["title"] + " "
     + movies["overview"] + " "
@@ -55,9 +45,6 @@ movies["search_text"] = (
 )
 
 
-# ==========================================
-# 4. Tokenize text
-# ==========================================
 
 def tokenize(text):
     return re.findall(r"[a-z0-9]+", text.lower())
@@ -67,19 +54,12 @@ tokenized_corpus = [
     tokenize(text) for text in movies["search_text"]
 ]
 
-
-# ==========================================
-# 5. Build BM25 index
-# ==========================================
+# Build index
 
 bm25 = BM25Okapi(tokenized_corpus)
 
 print(f"Indexed {len(movies)} movies!")
 
-
-# ==========================================
-# 6. Search and rank movies
-# ==========================================
 
 def search_movies(query, top_k=5):
     """
@@ -107,7 +87,6 @@ def search_movies(query, top_k=5):
         reverse=True
     )
 
-    # Return only movies with positive BM25 scores
     top_indices = [
         idx for idx in ranked_indices
         if scores[idx] > 0
@@ -129,10 +108,6 @@ def search_movies(query, top_k=5):
 
     return results
 
-
-# ==========================================
-# 7. Interactive search loop
-# ==========================================
 
 if __name__ == "__main__":
 

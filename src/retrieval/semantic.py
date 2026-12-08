@@ -6,10 +6,7 @@ import numpy as np
 import pandas as pd
 from sentence_transformers import SentenceTransformer
 
-
-# ==========================================
-# 1. File paths and configuration
-# ==========================================
+# Config Stuff
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
@@ -22,31 +19,10 @@ EMBEDDINGS_PATH = (
 MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 
 
-# ==========================================
-# 2. Load movie data
-# ==========================================
-
-# Reuse the same dataset and preprocessing as BM25.
-# This ensures both retrieval methods search
-# the same collection of movies.
-
 from src.retrieval.bm25 import movies
 
-# Reset the index so embedding row i always
-# corresponds to movies.iloc[i].
 movies = movies.reset_index(drop=True)
-
-
-# ==========================================
-# 3. Load semantic embedding model
-# ==========================================
-
 model = SentenceTransformer(MODEL_NAME)
-
-
-# ==========================================
-# 4. Generate or load movie embeddings
-# ==========================================
 
 def get_movie_embeddings():
     """
@@ -62,8 +38,6 @@ def get_movie_embeddings():
         exist_ok=True
     )
 
-    # Fingerprint the searchable movie text.
-    # If the dataset changes, regenerate embeddings.
     corpus_text = "\n".join(
         movies["search_text"].astype(str)
     )
@@ -111,18 +85,11 @@ def get_movie_embeddings():
     return embeddings
 
 
-# ==========================================
-# 5. Initialize embeddings
-# ==========================================
 
 movie_embeddings = get_movie_embeddings()
 
 print(f"Semantic index ready: {len(movies)} movies!")
 
-
-# ==========================================
-# 6. Semantic movie search
-# ==========================================
 
 def search_movies_semantic(query, top_k=5):
     """
@@ -147,11 +114,8 @@ def search_movies_semantic(query, top_k=5):
         normalize_embeddings=True
     )
 
-    # Dot product of normalized vectors
-    # is equivalent to cosine similarity.
     scores = movie_embeddings @ query_embedding
 
-    # Rank movies from highest to lowest score.
     ranked_indices = np.argsort(scores)[::-1][:top_k]
 
     results = []
@@ -170,10 +134,6 @@ def search_movies_semantic(query, top_k=5):
 
     return results
 
-
-# ==========================================
-# 7. Interactive search loop
-# ==========================================
 
 if __name__ == "__main__":
 
