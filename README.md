@@ -320,8 +320,6 @@ movie-recommender/
 │   │   ├── semantic.py
 │   │   └── hybrid.py
 │   └── recommender.py
-├── evaluation/
-├── tests/
 ├── requirements.txt
 └── README.md
 ```
