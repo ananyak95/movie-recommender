@@ -371,14 +371,7 @@ Set the result count to 5 for the following checks unless otherwise indicated. C
 
 Also verify that the mascot and theme display, the site starts from a fresh clone, and the first semantic search completes after dependencies and model assets are installed. Ranking scores should not be interpreted as user ratings, match percentages, or probabilities.
 
-### Formal evaluation plan
-
-Our proposal includes measuring Precision@10 (the proportion of the top ten movies judged relevant) and NDCG@10 (ranking quality using graded relevance judgments). We plan to compare BM25, semantic retrieval, hybrid retrieval, hybrid retrieval with query expansion, and the full preference-aware system using human judgments of both relevance and preference satisfaction.
-
-The backend report documents qualitative results and the planned formal evaluation; no completed Precision@10 or NDCG@10 values are reported here.
-
 ## Limitations and future work
-
 - The local dataset does not contain every movie, especially recent releases. A future TMDB API integration could expand coverage.
 - The rule-based parser supports a limited set of attributes and phrasing patterns. Fuzzy title matching, broader negation handling, and more complex language interpretation could improve it.
 - Attribute estimates rely on available genres, keywords, and overviews. Subjective properties such as humor, coziness, and pacing may not match every viewer's interpretation.
