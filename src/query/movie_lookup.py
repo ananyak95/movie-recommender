@@ -2,11 +2,6 @@ import re
 
 from src.retrieval.bm25 import movies
 
-
-# ==========================================
-# 1. Normalize movie titles
-# ==========================================
-
 def normalize_title(title):
     """
     Normalize movie titles for case-insensitive
@@ -19,19 +14,9 @@ def normalize_title(title):
 
     return title
 
-
-# ==========================================
-# 2. Prepare searchable movie titles
-# ==========================================
-
 normalized_titles = movies["title"].apply(
     normalize_title
 )
-
-
-# ==========================================
-# 3. Local movie lookup
-# ==========================================
 
 def lookup_movie_local(title):
     """
@@ -47,9 +32,7 @@ def lookup_movie_local(title):
 
     normalized_query = normalize_title(title)
 
-    matches = movies[
-        normalized_titles == normalized_query
-    ]
+    matches = movies[normalized_titles == normalized_query]
 
     if matches.empty:
         return None
@@ -66,20 +49,11 @@ def lookup_movie_local(title):
     }
 
 
-# ==========================================
-# 4. Interactive testing
-# ==========================================
-
+# Interactive testing
 if __name__ == "__main__":
-
     import json
-
     while True:
-
-        title = input(
-            "\nEnter a movie title (or 'quit'): "
-        ).strip()
-
+        title = input("\nEnter a movie title (or 'quit'): ").strip()
         if title.lower() == "quit":
             break
 

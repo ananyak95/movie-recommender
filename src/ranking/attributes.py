@@ -178,85 +178,46 @@ ATTRIBUTE_PROFILES = {
     }
 }
 
-
-# ==========================================
-# 1. Phrase matching
-# ==========================================
-
 def contains_phrase(text, phrase):
-
     pattern = r"\b" + re.escape(phrase) + r"\b"
 
-    return re.search(
-        pattern,
-        text,
-        re.IGNORECASE
-    ) is not None
+    return re.search(pattern, text, re.IGNORECASE) is not None
 
-
-# ==========================================
-# 2. Genre scoring
-# ==========================================
 
 def genre_score(movie, attribute):
-
     profile = ATTRIBUTE_PROFILES[attribute]
-
     genres = movie["genres"]
-
     score = 0.0
 
     for genre, weight in profile["genres"].items():
-
         if contains_phrase(genres, genre):
             score = max(score, weight)
 
     return score
 
 
-# ==========================================
-# 3. Keyword scoring
-# ==========================================
-
 def keyword_score(movie, attribute):
-
     profile = ATTRIBUTE_PROFILES[attribute]
-
-    text = (
-        movie["keywords"] + " " + movie["overview"]
-    ).lower()
-
+    text = (movie["keywords"] + " " + movie["overview"]).lower()
     matches = 0
 
     for keyword in profile["keywords"]:
-
         if contains_phrase(text, keyword):
             matches += 1
 
     # Three matching keywords give the maximum score.
     return min(matches / 3.0, 1.0)
 
-# ==========================================
-# 4. Attribute embeddings
-# ==========================================
-
+#  Attribute embeddings
 @lru_cache(maxsize=None)
 def get_attribute_embedding(attribute):
 
-    description = ATTRIBUTE_PROFILES[
-        attribute
-    ]["description"]
+    description = ATTRIBUTE_PROFILES[attribute]["description"]
 
-    return model.encode(
-        description,
-        normalize_embeddings=True
-    )
+    return model.encode(description, normalize_embeddings=True)
 
 
-# ==========================================
-# 5. Movie embeddings
-# ==========================================
-
+# Movie embeddings
 @lru_cache(maxsize=512)
 def get_movie_embedding(title, genres, keywords, overview):
 
@@ -273,15 +234,9 @@ def get_movie_embedding(title, genres, keywords, overview):
     )
 
 
-# ==========================================
-# 6. Semantic scoring
-# ==========================================
-
 def semantic_score(movie, attribute):
 
-    attribute_embedding = get_attribute_embedding(
-        attribute
-    )
+    attribute_embedding = get_attribute_embedding(attribute)
 
     movie_embedding = get_movie_embedding(
         movie["title"],
@@ -290,25 +245,18 @@ def semantic_score(movie, attribute):
         movie["overview"]
     )
 
-    similarity = float(
-        np.dot(movie_embedding, attribute_embedding)
-    )
+    similarity = float(np.dot(movie_embedding, attribute_embedding))
 
     # Rescale cosine similarity from [-1, 1] to [0, 1].
     score = (similarity + 1.0) / 2.0
 
     return float(np.clip(score, 0.0, 1.0))
 
-# ==========================================
-# 7. Combined attribute score
-# ==========================================
-
+# Combined attribute score
 def score_attribute(movie, attribute):
 
     if attribute not in ATTRIBUTE_PROFILES:
-        raise ValueError(
-            f"Unsupported attribute: {attribute}"
-        )
+        raise ValueError(f"Unsupported attribute: {attribute}")
 
     g_score = genre_score(movie, attribute)
     k_score = keyword_score(movie, attribute)
@@ -329,21 +277,14 @@ def score_attribute(movie, attribute):
     }
 
 
-# ==========================================
-# 8. Interactive testing
-# ==========================================
-
+# Interactive testing
 if __name__ == "__main__":
 
     print("\nSupported attributes:")
-
     print(", ".join(ATTRIBUTE_PROFILES.keys()))
 
     while True:
-
-        title = input(
-            "\nEnter a movie title (or 'quit'): "
-        ).strip()
+        title = input("\nEnter a movie title (or 'quit'): ").strip()
 
         if title.lower() == "quit":
             break
@@ -354,39 +295,21 @@ if __name__ == "__main__":
             print("Movie not found.")
             continue
 
-        attribute = input(
-            "Enter an attribute (or 'all'): "
-        ).strip().lower()
+        attribute = input("Enter an attribute (or 'all'): ").strip().lower()
 
         if attribute == "all":
-
             results = []
-
             for name in ATTRIBUTE_PROFILES:
+                results.append(score_attribute(movie, name))
 
-                results.append(
-                    score_attribute(movie, name)
-                )
-
-            results.sort(
-                key=lambda x: x["attribute_score"],
-                reverse=True
-            )
-
+            results.sort(key=lambda x: x["attribute_score"],reverse=True)
             print(f"\nAttribute scores for {movie['title']}:")
 
             for result in results:
-
-                print(
-                    f"{result['attribute']:15s} "
-                    f"{result['attribute_score']:.4f}"
-                )
+                print(f"{result['attribute']:15s} "f"{result['attribute_score']:.4f}")
 
         elif attribute in ATTRIBUTE_PROFILES:
-
             result = score_attribute(movie, attribute)
-
             print(json.dumps(result, indent=4))
-
         else:
             print("Unsupported attribute.")
