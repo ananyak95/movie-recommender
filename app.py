@@ -5,14 +5,9 @@ from pathlib import Path
 import streamlit as st
 
 
-# ==========================================
-# 1. Search settings and movie metadata
-# ==========================================
-
+# search settings and movie metadata
 CAT_PATH = Path(__file__).resolve().parent / "movie_cat.gif"
-
 METHODS = ["Full recommender", "Hybrid (RRF)", "Semantic search", "BM25"]
-
 EXAMPLE_QUERIES = [
     "Like Inception, but more emotional",
     "Like The Dark Knight, but less dark",
@@ -20,19 +15,16 @@ EXAMPLE_QUERIES = [
     "A suspenseful mystery about a detective",
 ]
 
-
 def extract_names(value):
     try:
         return [item["name"] for item in json.loads(value)]
     except (TypeError, ValueError, KeyError):
         return []
 
-
 @st.cache_resource(show_spinner=False)
 def load_movie_details():
     # Reuse the dataset that the retrieval modules already load.
     from src.retrieval.bm25 import movies
-
     details = {}
     for _, movie in movies.iterrows():
         date = str(movie.get("release_date", ""))
@@ -43,34 +35,23 @@ def load_movie_details():
             "genres": extract_names(movie["genres"]),
             "keywords": extract_names(movie["keywords"]),
         }
-
     return details
 
 
-# ==========================================
-# 2. Connect the UI to the existing backend
-# ==========================================
-
-
+# connect the UI to backend
 def run_search(query, method, top_k):
-    # Import the backend only when needed, so the page can open
-    # before the semantic model and embeddings finish loading.
     if method == "Full recommender":
         from src.recommender import recommend_movies
-
         return recommend_movies(query, top_k=top_k)
 
     if method == "Hybrid (RRF)":
         from src.retrieval.hybrid import hybrid_search
-
         recommendations = hybrid_search(query, top_k=top_k)
     elif method == "Semantic search":
         from src.retrieval.semantic import search_movies_semantic
-
         recommendations = search_movies_semantic(query, top_k=top_k)
     else:
         from src.retrieval.bm25 import search_movies
-
         recommendations = search_movies(query, top_k=top_k)
 
     # Give the baseline methods the same result format as the
@@ -85,12 +66,7 @@ def run_search(query, method, top_k):
         "error": None,
     }
 
-
-# ==========================================
-# 3. Explain recommendations using real data
-# ==========================================
-
-
+# explain recommendations using real data
 def matching_words(query, text):
     stop_words = {
         "a", "an", "the", "i", "me", "my", "want", "to", "watch",
@@ -131,7 +107,7 @@ def explain_movie(movie, result, method, details, reference_scores):
         text = " ".join([movie["genres"], movie["keywords"], movie["overview"]])
         matches = matching_words(result["original_query"], text)
         if matches:
-            # These are actual words in the metadata, not proof of a preference.
+            # actual words in the metadata, not proof of a preference
             explanation.append("Words from your search found in the metadata: " + ", ".join(matches) + ".")
 
     if result["preferences"]:
@@ -175,7 +151,7 @@ def explain_movie(movie, result, method, details, reference_scores):
 
 
 def add_explanations(result, method, details):
-    # Calculate explanations once per search, not on every page rerun.
+    # find explanations once per search, not on every page rerun.
     reference_scores = {}
     if result["reference_movie"] and result["preferences"]:
         from src.ranking.attributes import score_attribute
@@ -192,11 +168,7 @@ def add_explanations(result, method, details):
         )
 
 
-# ==========================================
-# 4. Display the movie recommendations
-# ==========================================
-
-
+# show the movie recommendations
 def show_query_info(result):
     with st.expander("How we understood your search"):
         st.write("Query type:", result["query_type"].replace("_", " ").title())
@@ -253,17 +225,11 @@ def show_movie(movie, rank, method, details):
             st.caption("Scores are ranking signals, not probabilities or viewer ratings.")
 
 
-# ==========================================
-# 5. Main Streamlit page
-# ==========================================
-
-
+# Main page
 def fill_query(query):
     st.session_state["query"] = query
 
-
 def add_styles():
-    # A cozy movie-night theme using local, rounded font fallbacks.
     st.markdown("""
         <style>
         :root {
@@ -387,7 +353,6 @@ def main():
     st.set_page_config(page_title="Movie Recommender", layout="centered")
     add_styles()
 
-    # Keep the mascot in the project folder so no image URL is needed.
     intro, mascot = st.columns([3, 2])
     with intro:
         st.markdown('<div class="movie-kicker">Your little movie-night guide</div>', unsafe_allow_html=True)
