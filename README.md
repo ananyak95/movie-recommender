@@ -71,28 +71,6 @@ The homepage can load before the retrieval modules initialize. The first search 
 
 To stop the application, press `Ctrl+C` in the terminal.
 
-### Troubleshooting
-
-If the page loads but searching gives `No module named 'rank_bm25'`, stop Streamlit, activate the virtual environment, and run:
-
-```bash
-python -m pip install -r requirements.txt
-```
-
-If the BM25 package is still missing, install it directly and check the imports:
-
-```bash
-python -m pip install rank-bm25
-python -c "import streamlit; import rank_bm25; print('Imports OK')"
-python -m streamlit run app.py
-```
-
-The package is installed as `rank-bm25` and imported as `rank_bm25`. Using `python -m pip` and `python -m streamlit` helps ensure that installation and execution use the same Python environment.
-
-If a semantic search fails during model initialization, verify internet access on the first download and check that `sentence-transformers` and the other dependencies are installed. If movie data cannot be loaded, check that `data/tmdb_5000_movies.csv` exists in the project.
-
-For the intended appearance, keep `movie_cat.gif` next to `app.py` and `.streamlit/config.toml` in the project root's `.streamlit` folder. The GIF and theme configuration are visual assets; they do not affect retrieval. Restart Streamlit after changing its configuration.
-
 ## Using the application
 
 1. Type a movie description in the search box, or click one of the example queries to fill it in.
@@ -113,32 +91,6 @@ For the intended appearance, keep `movie_cat.gif` next to `app.py` and `.streaml
 | BM25 | Ranks movies by lexical relevance to the query. |
 
 The three baseline methods search the original query directly. They do not interpret comparative preferences or exclude a reference movie. This makes them useful for comparing retrieval approaches.
-
-### Example queries
-
-| Query | Purpose |
-| --- | --- |
-| `Detective murder mystery` | General keyword-based search |
-| `A lonely person finding connection through technology` | Descriptive, semantic search |
-| `Something like Interstellar` | Reference movie similarity |
-| `Like Inception, but scarier` | Comparative increase |
-| `Like Interstellar, but less emotional` | Comparative decrease |
-| `A cozy movie that isn't too slow` | Positive and negative preferences |
-| `Like Inception, but less scary and funnier` | Multiple comparative preferences |
-
-## Dataset and preprocessing
-
-We use the TMDB 5000 Movie Dataset, which contains metadata for 4,803 movies. The primary file is `data/tmdb_5000_movies.csv`. The repository also includes `tmdb_5000_credits.csv`, but the implemented retrieval pipeline primarily uses the movie metadata file.
-
-We use the movie ID to identify movies and the title, overview, genres, and keywords for retrieval. We handle missing text values and extract genre and keyword names from their JSON-formatted fields. We then construct a searchable text representation for each movie:
-
-```text
-Search text = Title + Overview + Genres + Keywords
-```
-
-Both BM25 and semantic retrieval use this same corpus. The frontend also reads release years and individual genre and keyword names from the movie metadata.
-
-We chose to use the local dataset instead of making live TMDB API calls to simplify setup, avoid API keys and rate limits, and make the retrieval corpus reproducible. The tradeoff is that newer titles such as Knives Out and Barbie are not available in our collection. We do not provide live streaming availability.
 
 ## System architecture
 
@@ -326,11 +278,9 @@ movie-recommender/
 
 ## Testing and evaluation
 
-### Qualitative backend testing
-
 During development, we completed nine backend smoke tests covering general queries, reference queries, positive and negative preferences, multiple preferences, missing reference movies, and semantic retrieval. All nine executed successfully in the team's reported backend tests. These are functional and qualitative checks, not a formal measurement of retrieval effectiveness.
 
-Some examples from our backend testing are shown below. Exact rankings can vary with changes to the dataset, model, or implementation.
+Some examples from our backend testing are shown below.
 
 | Query | Observed result |
 | --- | --- |
@@ -343,33 +293,6 @@ Some examples from our backend testing are shown below. Exact rankings can vary 
 | `A cozy movie that isn't too slow` | Negative preference removal and positive expansion removed misleading top title matches such as Slow Burn and Slow West. Some results were still imperfect matches for coziness. |
 
 The tests suggest that separating reference similarity from requested modifications is useful. We do not claim that the sigmoid alone caused all improvements, because we also changed the preference weight during development.
-
-### Manual frontend testing
-
-Set the result count to 5 for the following checks unless otherwise indicated. Click **Find movies** after changing the query or method. Use **Ranking details** to inspect the scores and, for the full recommender, **How we understood your search** to verify interpretation.
-
-| Retrieval method | Query or action | Expected behavior |
-| --- | --- | --- |
-| BM25 | `Detective murder mystery` | Keyword-relevant movies; positive BM25 scores in descending order. |
-| Semantic search | `A lonely person finding connection through technology` | Thematically related movies; cosine similarity scores in descending order. |
-| Hybrid (RRF) | `A lonely person finding connection through technology` | Fused rankings, no duplicate movie IDs, descending RRF scores. Her was first in the reported test. |
-| Full recommender | `A lonely person finding connection through technology` | General query, no reference or preferences; same ranking as Hybrid (RRF) for the same query. |
-| Full recommender | `Something like Interstellar` | Reference query; metadata-expanded query; Interstellar is excluded. |
-| Full recommender | `Like The Dark Knight` | Reference-only query; no preference-aware score. Record the top five for the next comparison. |
-| Full recommender | `Like The Dark Knight, but funnier` | Comparative query, more funny; same expanded retrieval query as the reference-only search, but preference-aware scores and an adjusted ranking. |
-| Full recommender | `Like Inception, but scarier` | Comparative query, more scary; explanations compare candidates with Inception. |
-| Full recommender | `Like Interstellar, but less emotional` | Comparative query, less emotional; explanations compare candidates with Interstellar. |
-| Full recommender | `A cozy movie that isn't too slow` | Preference query; more lighthearted and less slow-paced; negative phrase is removed from the expanded text and preserved for reranking. |
-| Full recommender | `Like Inception, but less scary and funnier` | Comparative query; two detected preferences and explanations for both. |
-| Full recommender | `A science fiction movie with less action` | Preference query, less action; softer preference ranking, not guaranteed exclusion of Action movies. |
-| Full recommender | `Like Knives Out, but scarier` | Missing reference movie warning; no stale recommendations displayed. |
-| BM25 | `zzzxxyyqqq` | No matching movies message; no crash. |
-| Full recommender | Submit an empty or whitespace-only query | Helpful warning; previous search results cleared. |
-| Any mode | Switch from 5 to 10 to 20 results and submit a new search each time | Up to the requested number of results; displayed count matches the number of cards. |
-| Any mode | Click an example query button, then Find movies | Example fills the search input and the submitted results correspond to that query. |
-| Any mode | Expand ranking details and adjust sidebar settings | Prior results remain visible until a new search is submitted; results retain the method used for that search. |
-
-Also verify that the mascot and theme display, the site starts from a fresh clone, and the first semantic search completes after dependencies and model assets are installed. Ranking scores should not be interpreted as user ratings, match percentages, or probabilities.
 
 ## Limitations and future work
 - The local dataset does not contain every movie, especially recent releases. A future TMDB API integration could expand coverage.
