@@ -308,3 +308,6 @@ The tests suggest that separating reference similarity from requested modificati
 ## Conclusion
 
 Our system combines traditional lexical retrieval with semantic similarity and explicit query understanding. By separating candidate retrieval from preference-aware reranking, we can support movie searches that go beyond ordinary keyword matching, including comparative and negative preferences. The Streamlit frontend makes these techniques accessible and shows how each query is interpreted and ranked.
+
+## AI Use Note
+We used ChatGPT to assist with code development, debugging, and tuning parameters within our retrieval and ranking algorithms. We also used AI to help refine our project documentation. All AI-generated code and suggestions were reviewed, adapted, and tested by our team.
