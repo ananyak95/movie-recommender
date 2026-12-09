@@ -2,6 +2,9 @@
 
 CS 410: Information Retrieval | Fall 2026 | University of Illinois Urbana-Champaign
 
+## Demo Video
+Link to demo: https://mediaspace.illinois.edu/media/t/1_fjdn8e29
+
 ## Project overview
 
 Finding a movie to watch can be difficult when traditional search tools only let users select genres or enter keywords. A user might know that they want something like Inception, but scarier, or a cozy movie that isn't too slow. These preferences are not always easy to express using standard filters.
